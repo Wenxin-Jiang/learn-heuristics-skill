@@ -169,6 +169,19 @@ def audit(root, run, timeout):
     return report
 
 
+def brief_summary(report):
+    """Show the decision without expanding every candidate in agent context."""
+    results = report["results"]
+    selected = report["selected"]
+    return {
+        "n": report["n"], "selected": selected,
+        "incumbent": results["incumbent"]["mean"],
+        **results[selected],
+        "candidates": len(results) - 1,
+        "rejected": sum("rejected" in r for r in results.values()),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["dev", "audit", "solve"])
@@ -177,6 +190,8 @@ def main():
     parser.add_argument("--candidates", type=Path, help="alternate candidate directory for dev")
     parser.add_argument("--parent", type=Path, help="previous development round")
     parser.add_argument("--timeout", type=float, default=15, help="seconds per policy batch")
+    parser.add_argument("--brief", action="store_true",
+                        help="compact output, with only the winner and counts for dev")
     args = parser.parse_args()
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error("timeout must be finite and positive")
@@ -192,7 +207,10 @@ def main():
         result = develop(args.path, args.run, args.parent, args.timeout, args.candidates)
     else:
         result = audit(args.path, args.run, args.timeout)
-    print(json.dumps(result, indent=2, allow_nan=False))
+    if args.brief and args.mode == "dev":
+        result = brief_summary(result)
+    style = {"separators": (",", ":")} if args.brief else {"indent": 2}
+    print(json.dumps(result, allow_nan=False, **style))
 
 
 if __name__ == "__main__":

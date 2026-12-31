@@ -53,6 +53,8 @@ python3 "$ARENA" solve runs/r2/policy.py < input.json
 python3 "$ARENA" audit task runs/r2
 ```
 
+Use `--brief` to keep tool output small. In development it prints the winner’s score, the incumbent mean, paired counts and how many candidates were rejected. If the incumbent wins, the comparison against itself has zero gain. Read `round.json` locally to diagnose rejected candidates. Only inspect specific disagreements in `traces.jsonl`. All saved files are identical in either output mode.
+
 Each development run needs a new output directory. Pass `--candidates path/to/revisions` to compare a separate folder of new programs against the parent. It saves `policy.py`, `round.json` and `traces.jsonl`. Compare traces by ID. Positive gain always means improvement. Invalid candidates lose the round. Exact ties favor the incumbent, then filename order. The script selects by mean alone. Apply any stricter stability or deployment criteria before choosing which round to freeze. Set `--timeout` in seconds per policy batch, default 15.
 
 Audit checks source digests and rejects exact dev/test ID or input overlap. It reserves `audit.json` even if scoring fails. It cannot detect near-duplicates, external data changes, or reuse of the test set from another directory. Track these yourself. A negative gain is a failed improvement. Never use the audit to pick a runner-up. Keep all raw traces local unless sharing is authorized.

@@ -10,9 +10,9 @@ COMPARE = ROOT / "skills/learn-heuristics/scripts/compare.py"
 
 
 class CompareTests(unittest.TestCase):
-    def run_cli(self, rows, goal="min"):
+    def run_cli(self, rows, goal="min", *options):
         data = "".join(json.dumps(row) + "\n" for row in rows)
-        return subprocess.run([sys.executable, COMPARE, goal], input=data,
+        return subprocess.run([sys.executable, COMPARE, goal, *options], input=data,
                               capture_output=True, text=True, timeout=10)
 
     def test_direction(self):
@@ -28,6 +28,24 @@ class CompareTests(unittest.TestCase):
                                dict(id="two", before=1, after=None)])
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(json.loads(result.stdout), {"n": 2, "rejected": ["two"]})
+
+    def test_brief_keeps_valid_results_and_checks_count(self):
+        rows = [dict(id="a", before=23, after=19), dict(id="b", before=18, after=19)]
+        brief = self.run_cli(rows, "min", "--brief", "--expected", "2")
+        self.assertEqual(brief.returncode, 0, brief.stderr)
+        self.assertEqual(len(brief.stdout.splitlines()), 1)
+        self.assertEqual(json.loads(brief.stdout), json.loads(self.run_cli(rows).stdout))
+        self.assertEqual(json.loads(brief.stdout)["gain"], 1.5)
+        for n in (1, 3):
+            result = self.run_cli(rows, "min", "--expected", str(n))
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("expected", result.stderr)
+
+    def test_brief_rejections_are_bounded(self):
+        rows = [dict(id=f"item-{i}", before=i, after=None) for i in range(1000)]
+        result = self.run_cli(rows, "max", "--brief")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(json.loads(result.stdout), {"n": 1000, "rejected": 1000})
 
     def test_invalid_data(self):
         row = dict(id="a", before=10, after=4)

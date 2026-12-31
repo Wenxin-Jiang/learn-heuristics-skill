@@ -1,23 +1,18 @@
-# Paired scoring
+# Paired means
 
-The agent creates the task-specific program and evaluator. The optional standard-library helper reads only numeric results on standard input. Use it for objectives aggregated by the arithmetic mean. For a single global metric or restricted feedback, use the authorized evaluator directly.
+Prefer the native evaluator for other metrics or restricted feedback. For each case, validate both outputs on the same input. Compute the mean improvement and count wins, losses and ties. Positive gain favors the new rule. Keep invalid cases in the comparison and reject infeasible candidates.
 
-## Make a small experiment
+With Python, run the optional helper relative to the skill directory.
 
-1. Write a baseline and a candidate with the same public interface, such as `solve(instance)`. Keep the evaluator independent. Check one known answer and ensure malformed or infeasible results fail. Use bounded trials in a local, authorized environment.
-2. For each development case, call both policies on fresh copies of its public input. Validate outputs before scoring with evaluator-only truth. Reset state between cases. Record a row even on failure. Use a nonempty string ID, the incumbent score as `before`, and the new score as `after`. Represent an invalid candidate result as `null`. Fix invalid baseline behavior before comparing.
-3. Check that IDs and row counts cover the entire planned split. Keep predictions and explanations in a separate local trace when permitted. Keep the distribution fixed while comparing alternatives.
-
-Example JSON Lines for a completion time in minutes
-
-```jsonl
-{"id":"batch-a","before":23,"after":19}
-{"id":"batch-b","before":18,"after":19}
-{"id":"batch-c","before":14,"after":14}
+```sh
+python3 scripts/compare.py min --expected 2 --brief < pairs.jsonl
 ```
 
-Use the path to this skill's `scripts/compare.py`. Run `python3 "$COMPARE" min < paired.jsonl` for lower-is-better metrics, or replace `min` with `max` for higher-is-better metrics. The sample yields a mean improvement of one minute with one win, one loss and one tie. A positive gain favors the new candidate in either direction. An invalid entry rejects the comparison. Never drop inconvenient rows.
+Use `max` for higher scores. Supply the planned count and one row per unique case.
 
-## Decide and freeze
+```jsonl
+{"id":"a","before":23,"after":19}
+{"id":"b","before":18,"after":19}
+```
 
-Inspect regressions before adopting a candidate. Use independent paired development batches for noisy results. Freeze the best supported source as a standalone program, retest the exact delivered entry point, then compare it to the original baseline on reserved data once. Report sample size and whether evaluation was synthetic. Keep the development and final numbers separate.
+This example saves 1.5 units on average. Use `null` for an invalid candidate. Check IDs against the planned split. The helper checks counts and duplicates, not membership. Omit `--brief` for all rejected IDs.

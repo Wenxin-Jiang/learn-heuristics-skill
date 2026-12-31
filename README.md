@@ -6,24 +6,50 @@ This is an independent implementation of the heuristic learning approach in Jiay
 
 ## Use the skill
 
-Point a coding agent at [SKILL.md](skills/learn-heuristics/SKILL.md), or copy the entire [learn-heuristics](skills/learn-heuristics/) folder into your agent’s skills directory. For a project using Codex, install from this checkout into a project that does not already have the skill.
+The workflow is plain Markdown. It has no required runtime, model API, subagent, or client-specific command. Give the agent a task and ask for the program and the result.
+
+> Use Learn Heuristics to assign jobs lasting [9, 8, 7, 6, 5, 4, 3, 2, 1] minutes to three identical workers. Minimize the finish time. Return a reusable solver and the assignment.
+
+**Any coding assistant that accepts text** can use the instructions. Paste the body of [SKILL.md](skills/learn-heuristics/SKILL.md) from the heading through the delivery instructions, followed by your task. Alternatively, print that exact text from this checkout with `python3 tools/install.py --prompt`. If the agent cannot run code, it should return an unverified solution and checks you can run.
+
+**Agents with native skill support** can load the [skill folder](skills/learn-heuristics/) using the [Agent Skills format](https://agentskills.io/specification). Copy it manually or use the optional Python 3.10+ installer. Pick one layout per client to avoid duplicate entries.
 
 ```sh
-mkdir -p /path/to/project/.agents/skills
-cp -R skills/learn-heuristics /path/to/project/.agents/skills/
+# Shared layout for clients that read .agents/skills
+python3 tools/install.py --project /path/to/project
+
+# For Claude Code
+python3 tools/install.py --project /path/to/project --agent claude-code
 ```
 
-Try a task in plain language.
+The installer copies five files locally and refuses to replace an existing skill. For another layout, use `--skills-dir /path/to/skills`. You can also point an agent directly at `skills/learn-heuristics/SKILL.md` in this checkout.
 
-> Use $learn-heuristics to assign jobs lasting [8, 7, 6, 5, 5, 4, 3, 2, 2] minutes to three identical workers. Minimize the finish time. Return a reusable Python solver and the actual assignment.
+| Client | Installer option | Project directory |
+| --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/skills/) and shared discovery | `codex` or `shared` | `.agents/skills/` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `claude-code` | `.claude/skills/` |
+| [GitHub Copilot](https://docs.github.com/en/copilot/concepts/customizations/agent-skills) | `copilot` | `.github/skills/` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `gemini-cli` | `.gemini/skills/` |
+| [Cursor](https://cursor.com/docs/skills) | `cursor` | `.cursor/skills/` |
+| [OpenCode](https://opencode.ai/docs/skills/) | `opencode` | `.opencode/skills/` |
+| [Cline](https://docs.cline.bot/customization/skills) | `cline` | `.cline/skills/` |
+| [Devin Local](https://docs.devin.ai/desktop/devin-local/customizations) | `devin` | `.devin/skills/` |
+| [Windsurf legacy layout](https://docs.windsurf.com/windsurf/cascade/skills) | `windsurf` | `.windsurf/skills/` |
+| [Grok](https://docs.grok.com/build/agents-window/skills) | `grok` | `.grok/skills/` |
 
-A [sample solver](examples/schedule.py) from this prompt assigns 8 + 4 + 2, 7 + 5 + 2 and 6 + 5 + 3 minutes. All three finish in 14 minutes, the lower bound for 42 minutes of work. It searches exactly up to 12 jobs, then switches to a fast greedy rule that can miss the optimum.
+The tests check every layout. Codex CLI also discovered the skill in a clean project. Other clients may have different activation settings. Use the plain-text instructions if discovery is unavailable.
 
-Or start with an existing system.
+## How the agent learns
 
-> Use $learn-heuristics to choose CI checks within 10 minutes. Use last quarter’s build history for development and reserve the latest month for a final check. Maximize the fraction of failing builds detected. Never use a test outcome as a feature.
+Start with the project’s evaluator and a feasible baseline. Inspect a failure, change the rule, and compare on the same inputs. Stop at a verified bound or diminishing returns. The default budget is two short revisions. Keep test data separate until the solver is frozen. If evidence is missing, report the gap.
 
-The agent writes the code and designs experiments. The skill includes a [data-only helper](skills/learn-heuristics/references/scoring.md) for comparing paired scores. The optional, repository-only [Python runner](tools/runner.md) compares those programs and saves the winner. It needs no API key or third-party packages. It accepts reviewed Python code and small JSON inputs. It does not sandbox code. Use the native evaluator for other languages, large datasets or environments with restricted feedback.
+The core instructions cover the full workflow. Load the [experiment guide](skills/learn-heuristics/references/experiments.md) only when stuck. The [score helper](skills/learn-heuristics/references/scoring.md) accepts numeric results without executing policies. The optional [Python runner](tools/runner.md) runs reviewed local programs and exports the winner. It does not sandbox code.
+
+A [three-worker example](examples/schedule.py) uses exact search for up to 12 jobs and switches to a greedy rule above that cutoff. For a task driven by historical data, try the following prompt.
+
+> Use Learn Heuristics to select CI checks within 10 minutes. Use the first two months of last quarter for development and reserve the third for a final check. Maximize the fraction of failing builds detected. Never use a test outcome as a feature.
+
+See [behavior and token measurements](docs/behavior.md) for the before-and-after comparison.
 
 ## Replay the CI example
 
@@ -32,9 +58,9 @@ Run from the repository root with Python 3.10+ and fresh output directories.
 ```sh
 arena=tools/arena.py
 task=examples/ci
-python3 "$arena" dev "$task" runs/first
-python3 "$arena" dev "$task" runs/second --parent runs/first --candidates "$task/revisions"
-python3 "$arena" dev "$task" runs/third --parent runs/second --candidates "$task/simplify"
+python3 "$arena" dev "$task" runs/first --brief
+python3 "$arena" dev "$task" runs/second --brief --parent runs/first --candidates "$task/revisions"
+python3 "$arena" dev "$task" runs/third --brief --parent runs/second --candidates "$task/simplify"
 python3 "$arena" solve runs/third/policy.py < "$task/sample.json"
 python3 "$arena" audit "$task" runs/third
 ```

@@ -61,6 +61,7 @@ class ArenaTests(unittest.TestCase):
             cwd=self.root, capture_output=True, text=True, timeout=15,
         )
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
+        self.stdout = result.stdout
         return run
 
     def test_goals_and_artifacts(self):
@@ -97,6 +98,21 @@ class ArenaTests(unittest.TestCase):
         )
         run = self.cli("dev", "bad", "--timeout", "1")
         self.assertEqual((run / "policy.py").read_bytes(), self.baseline.read_bytes())
+
+    def test_brief_preserves_winner_and_full_diagnostics(self):
+        (self.candidates / "invalid.py").write_bytes(policy("None"))
+        full = self.cli("dev", "full")
+        verbose = self.stdout
+        brief = self.cli("dev", "brief", "--brief")
+        self.assertLess(len(self.stdout), len(verbose))
+        self.assertEqual(json.loads(self.stdout), {
+            "selected": "sum.py", "n": 2, "mean": 0, "gain": 5, "incumbent": 5,
+            "wins": 2, "losses": 0, "ties": 0, "candidates": 2, "rejected": 1,
+        })
+        for name in ("policy.py", "round.json", "traces.jsonl"):
+            self.assertEqual((brief / name).read_bytes(), (full / name).read_bytes())
+        self.cli("audit", "brief", "--brief")
+        self.assertEqual(json.loads(self.stdout), json.loads((brief / "audit.json").read_text()))
 
     def test_invalid_baseline_aborts(self):
         self.baseline.write_bytes(policy("None"))
