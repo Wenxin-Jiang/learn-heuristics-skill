@@ -67,3 +67,30 @@ python3 -m unittest discover -s tests -v
 ```
 
 The tests cover infeasible selections, crashes, timeouts, non-finite scores, tie handling, changed sources, split overlap and repeat audits. The runner checks exact input matches and case IDs. Group related cases yourself and reserve fresh data after an audit. Never choose another candidate using the same test results.
+
+## Citation
+
+If you use this skill or its evaluation tools in your research, cite the repository and include the commit hash you used for reproducibility.
+
+```bibtex
+@misc{jiang2026learnheuristics,
+  author       = {Jiang, Wenxin},
+  title        = {{Learn Heuristics}},
+  year         = {2026},
+  howpublished = {\url{https://github.com/Wenxin-Jiang/learn-heuristics-skill}},
+  note         = {GitHub repository}
+}
+```
+
+For the heuristic learning approach that inspired this skill, cite Jiayi Weng’s [original article](https://trinkle23897.github.io/beating-neural-nets/).
+
+```bibtex
+@misc{weng2026beating_neural_networks_with_code,
+  title        = {{Beating Neural Nets with Code}},
+  author       = {Weng, Jiayi},
+  year         = {2026},
+  month        = dec,
+  howpublished = {\url{https://trinkle23897.github.io/beating-neural-nets/}},
+  note         = {Blog post}
+}
+```
