@@ -1,0 +1,4 @@
+interface:
+  display_name: "Learn Heuristics"
+  short_description: "Build and test task-specific heuristic solvers"
+  default_prompt: "Use $learn-heuristics to build a runnable heuristic for my task, compare it with a baseline, and apply the best supported rule."

@@ -1,0 +1,12 @@
+{
+  "budget": 6,
+  "checks": [
+    {"id": 0, "seconds": 4, "module": 0, "changed": false},
+    {"id": 1, "seconds": 6, "module": 1, "changed": true},
+    {"id": 2, "seconds": 1, "module": 2, "changed": false},
+    {"id": 3, "seconds": 3, "module": 3, "changed": true},
+    {"id": 4, "seconds": 1, "module": 0, "changed": false},
+    {"id": 5, "seconds": 1, "module": 2, "changed": false},
+    {"id": 6, "seconds": 1, "module": 4, "changed": false}
+  ]
+}
